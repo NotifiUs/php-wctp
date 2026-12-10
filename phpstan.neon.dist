@@ -8,4 +8,3 @@ parameters:
         - identifier: missingType.return
         - identifier: missingType.parameter
         - identifier: missingType.iterableValue
-        - identifier: identical.alwaysFalse
