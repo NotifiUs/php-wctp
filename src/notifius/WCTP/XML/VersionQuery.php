@@ -2,7 +2,7 @@
 
     namespace NotifiUs\WCTP\XML;
 
-    use Carbon\Carbon;
+    use Carbon\CarbonInterface;
     use SimpleXMLElement;
     use InvalidArgumentException;
 
@@ -17,7 +17,7 @@
             return $this;
         }
 
-        public function dateTime( Carbon $dateTime )
+        public function dateTime( CarbonInterface $dateTime )
         {
             $this->dateTime = $dateTime;
             return $this;
@@ -26,7 +26,6 @@
         public function xml(): SimpleXMLElement
         {
             $this->validate();
-            libxml_use_internal_errors( true );
 
             $xml = new SimpleXMLElement( $this->xml_template );
 
@@ -40,14 +39,9 @@
 
             if( ! is_null( $this->dateTime ) )
             {
-                $vq->addAttribute('dateTime', $this->dateTime->timezone('UTC')->format( 'Y-m-d\TH:i:s' ) );
+                $vq->addAttribute('dateTime', $this->formatTimestamp( $this->dateTime ) );
             }
 
-            if( $xml === false || $vq === false )
-            {
-                $errors = libxml_get_errors();
-                throw new InvalidArgumentException( $errors[0]->message );
-            }
 
             return  $xml;
 

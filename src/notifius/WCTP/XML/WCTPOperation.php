@@ -3,6 +3,7 @@
     namespace NotifiUs\WCTP\XML;
 
     use SimpleXMLElement;
+    use Carbon\CarbonInterface;
     use InvalidArgumentException;
 
     abstract class WCTPOperation
@@ -22,5 +23,23 @@
         }
 
         abstract public function xml(): SimpleXMLElement;
+
+        /**
+         * Format a timestamp as WCTP expects (UTC, Y-m-d\TH:i:s) without
+         * modifying the caller's instance.
+         */
+        protected function formatTimestamp( CarbonInterface $timestamp ): string
+        {
+            return $timestamp->toImmutable()->utc()->format( 'Y-m-d\TH:i:s' );
+        }
+
+        /**
+         * True for null or empty string. Unlike a falsy check, "0" and 0 are
+         * treated as present values.
+         */
+        protected function isBlank( mixed $value ): bool
+        {
+            return $value === null || $value === '';
+        }
 
     }

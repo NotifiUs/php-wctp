@@ -18,7 +18,6 @@
         public function xml(): SimpleXMLElement
         {
             $this->validate();
-            libxml_use_internal_errors( true );
 
             $xml = new SimpleXMLElement( $this->xml_template );
 
@@ -30,11 +29,6 @@
             $rts = $xml->addChild( 'wctp-ReturnToSvc' );
             $rts[0] = $this->address;
 
-            if( $xml === false || $rts === false )
-            {
-                $errors = libxml_get_errors();
-                throw new InvalidArgumentException( $errors[0]->message );
-            }
 
             return  $xml;
 
