@@ -32,7 +32,6 @@
         public function xml(): SimpleXMLElement
         {
             $this->validate();
-            libxml_use_internal_errors( true );
 
             $xml = new SimpleXMLElement( $this->xml_template );
 
@@ -46,11 +45,6 @@
             $cq->addAttribute( 'recipientID', $this->recipientID );
             $cq->addAttribute( 'trackingNumber', $this->trackingNumber );
 
-            if( $xml === false || $cq === false )
-            {
-                $errors = libxml_get_errors();
-                throw new InvalidArgumentException( $errors[0]->message );
-            }
 
 
             return  $xml;

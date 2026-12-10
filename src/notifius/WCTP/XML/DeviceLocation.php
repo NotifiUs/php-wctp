@@ -2,7 +2,7 @@
 
     namespace NotifiUs\WCTP\XML;
 
-    use Carbon\Carbon;
+    use Carbon\CarbonInterface;
     use SimpleXMLElement;
     use NotifiUs\WCTP\FixType;
     use InvalidArgumentException;
@@ -25,7 +25,7 @@
         // Message Control Options, all optional
         protected $sendResponsesToID;
 
-        public function submitTimestamp( Carbon $submitTimestamp )
+        public function submitTimestamp( CarbonInterface $submitTimestamp )
         {
             $this->submitTimestamp = $submitTimestamp;
             return $this;
@@ -85,7 +85,6 @@
         {
             $this->validate();
 
-            libxml_use_internal_errors( true );
 
             $xml = new SimpleXMLElement( $this->xml_template );
 
@@ -96,29 +95,24 @@
 
             $deviceLocation = $xml->addChild( 'wctp-DeviceLocation' );
 
-            $deviceLocation->addAttribute( 'submitTimestamp', $this->submitTimestamp->timezone('UTC')->format( 'Y-m-d\TH:i:s' ) );
+            $deviceLocation->addAttribute( 'submitTimestamp', $this->formatTimestamp( $this->submitTimestamp ) );
 
             $originator = $deviceLocation->addChild('wctp-Originator' );
             $originator->addAttribute('senderID', $this->senderID );
-            if( $this->securityCode ){ $originator->addAttribute('securityCode', $this->securityCode ); }
-            if( $this->miscInfo ){ $originator->addAttribute('MiscInfo', $this->miscInfo ); }
+            if( ! $this->isBlank( $this->securityCode ) ){ $originator->addAttribute('securityCode', $this->securityCode ); }
+            if( ! $this->isBlank( $this->miscInfo ) ){ $originator->addAttribute('MiscInfo', $this->miscInfo ); }
 
             $recipient = $deviceLocation->addChild( 'wctp-Recipient' );
             $recipient->addAttribute( 'recipientID', $this->recipientID );
-            if( $this->authorizationCode ) { $recipient->addAttribute( 'authorizationCode', $this->authorizationCode ); }
+            if( ! $this->isBlank( $this->authorizationCode ) ) { $recipient->addAttribute( 'authorizationCode', $this->authorizationCode ); }
 
             $messageControl = $deviceLocation->addChild('wctp-DeviceLocationControl' );
             $messageControl->addAttribute('messageID', $this->messageID );
 
-            if( $this->transactionID ) { $messageControl->addAttribute( 'transactionID', $this->transactionID ); }
-            if( $this->sendResponsesToID ) { $messageControl->addAttribute( 'sendResponsesToID', $this->sendResponsesToID ); }
-            if( $this->fixType ) { $messageControl->addAttribute( 'fixType', $this->fixType ); }
+            if( ! $this->isBlank( $this->transactionID ) ) { $messageControl->addAttribute( 'transactionID', $this->transactionID ); }
+            if( ! $this->isBlank( $this->sendResponsesToID ) ) { $messageControl->addAttribute( 'sendResponsesToID', $this->sendResponsesToID ); }
+            if( ! $this->isBlank( $this->fixType ) ) { $messageControl->addAttribute( 'fixType', $this->fixType ); }
 
-            if( $xml === false || $deviceLocation === false || $originator === false || $recipient === false || $messageControl === false )
-            {
-                $errors = libxml_get_errors();
-                throw new InvalidArgumentException( $errors[0]->message );
-            }
 
             return  $xml;
         }
@@ -127,19 +121,19 @@
         {
             $msg = '';
 
-            if( ! $this->senderID )
+            if( $this->isBlank( $this->senderID ) )
             {
                 $msg = 'senderID parameter is required';
             }
-            elseif( ! $this->messageID )
+            elseif( $this->isBlank( $this->messageID ) )
             {
                 $msg = 'messageID parameter is required';
             }
-            elseif( ! $this->recipientID )
+            elseif( $this->isBlank( $this->recipientID ) )
             {
                 $msg = 'recipientID parameter is required';
             }
-            elseif( ! $this->submitTimestamp )
+            elseif( $this->isBlank( $this->submitTimestamp ) )
             {
                 $msg = 'submitTimestamp parameter is required';
             }

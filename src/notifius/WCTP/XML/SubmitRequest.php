@@ -2,7 +2,7 @@
 
     namespace NotifiUs\WCTP\XML;
 
-    use Carbon\Carbon;
+    use Carbon\CarbonInterface;
     use SimpleXMLElement;
     use InvalidArgumentException;
     use NotifiUs\WCTP\DeliveryPriority;
@@ -36,7 +36,7 @@
 
 
 
-        public function submitTimestamp( Carbon $submitTimestamp )
+        public function submitTimestamp( CarbonInterface $submitTimestamp )
         {
             $this->submitTimestamp = $submitTimestamp;
             return $this;
@@ -110,7 +110,6 @@
         {
             $this->validate();
 
-            libxml_use_internal_errors( true );
 
             $xml = new SimpleXMLElement( $this->xml_template );
 
@@ -122,7 +121,7 @@
             $submitRequest = $xml->addChild( 'wctp-SubmitRequest' );
 
             $submitHeader = $submitRequest->addChild('wctp-SubmitHeader' );
-            $submitHeader->addAttribute( 'submitTimestamp', $this->submitTimestamp->timezone('UTC')->format( 'Y-m-d\TH:i:s' ) );
+            $submitHeader->addAttribute( 'submitTimestamp', $this->formatTimestamp( $this->submitTimestamp ) );
 
             $payload = $submitRequest->addChild( 'wctp-Payload' );
             //wctp-Alphanumeric, wctp-Transparent, and wctp-MCR
@@ -133,12 +132,12 @@
 
             $originator = $submitHeader->addChild('wctp-Originator' );
             $originator->addAttribute('senderID', $this->senderID );
-            if( $this->securityCode ){ $originator->addAttribute('securityCode', $this->securityCode ); }
-            if( $this->miscInfo ){ $originator->addAttribute('MiscInfo', $this->miscInfo ); }
+            if( ! $this->isBlank( $this->securityCode ) ){ $originator->addAttribute('securityCode', $this->securityCode ); }
+            if( ! $this->isBlank( $this->miscInfo ) ){ $originator->addAttribute('MiscInfo', $this->miscInfo ); }
 
             $recipient = $submitHeader->addChild( 'wctp-Recipient' );
             $recipient->addAttribute( 'recipientID', $this->recipientID );
-            if( $this->authorizationCode ) { $recipient->addAttribute( 'authorizationCode', $this->authorizationCode ); }
+            if( ! $this->isBlank( $this->authorizationCode ) ) { $recipient->addAttribute( 'authorizationCode', $this->authorizationCode ); }
 
             $messageControl = $submitHeader->addChild('wctp-MessageControl' );
             $messageControl->addAttribute( 'messageID', $this->messageID );
@@ -150,21 +149,16 @@
             if( ! is_null(  $this->notifyWhenQueued ) ) { $messageControl->addAttribute( 'notifyWhenQueued', $this->notifyWhenQueued ? 'true' : 'false' ); }
             if( ! is_null(  $this->notifyWhenDelivered ) ) { $messageControl->addAttribute( 'notifyWhenDelivered',  $this->notifyWhenDelivered ? 'true' : 'false' ); }
             if( ! is_null(  $this->notifyWhenRead ) ) { $messageControl->addAttribute( 'notifyWhenRead', $this->notifyWhenRead ? 'true' : 'false' ); }
-            if( ! is_null(  $this->deliveryPriority ) ) { $messageControl->addAttribute( 'deliveryPriority', $this->deliveryPriority ? 'true' : 'false' ); }
+            if( ! is_null(  $this->deliveryPriority ) ) { $messageControl->addAttribute( 'deliveryPriority', $this->deliveryPriority ); }
 
-            if( $this->transactionID ) { $messageControl->addAttribute( 'transactionID', $this->transactionID ); }
-            if( $this->sendResponsesToID ) { $messageControl->addAttribute( 'sendResponsesToID', $this->sendResponsesToID ); }
+            if( ! $this->isBlank( $this->transactionID ) ) { $messageControl->addAttribute( 'transactionID', $this->transactionID ); }
+            if( ! $this->isBlank( $this->sendResponsesToID ) ) { $messageControl->addAttribute( 'sendResponsesToID', $this->sendResponsesToID ); }
 
-            if( $this->deliveryBefore ) { $messageControl->addAttribute( 'deliveryBefore', $this->deliveryBefore ); }
-            if( $this->deliveryAfter ) { $messageControl->addAttribute( 'deliveryAfter', $this->deliveryAfter ); }
+            if( ! $this->isBlank( $this->deliveryBefore ) ) { $messageControl->addAttribute( 'deliveryBefore', $this->formatTimestamp( $this->deliveryBefore ) ); }
+            if( ! $this->isBlank( $this->deliveryAfter ) ) { $messageControl->addAttribute( 'deliveryAfter', $this->formatTimestamp( $this->deliveryAfter ) ); }
 
 
 
-            if( $xml === false || $submitRequest === false || $submitHeader === false || $payload === false || $originator === false || $recipient === false || $messageControl === false )
-            {
-                $errors = libxml_get_errors();
-                throw new InvalidArgumentException( $errors[0]->message );
-            }
 
             return  $xml;
         }
@@ -173,23 +167,23 @@
         {
             $msg = '';
 
-            if( ! $this->payload )
+            if( $this->isBlank( $this->payload ) )
             {
                 $msg = 'payload parameter is required';
             }
-            elseif( ! $this->senderID )
+            elseif( $this->isBlank( $this->senderID ) )
             {
                 $msg = 'senderID parameter is required';
             }
-            elseif( ! $this->messageID )
+            elseif( $this->isBlank( $this->messageID ) )
             {
                 $msg = 'messageID parameter is required';
             }
-            elseif( ! $this->recipientID )
+            elseif( $this->isBlank( $this->recipientID ) )
             {
                 $msg = 'recipientID parameter is required';
             }
-            elseif( ! $this->submitTimestamp )
+            elseif( $this->isBlank( $this->submitTimestamp ) )
             {
                 $msg = 'submitTimestamp parameter is required';
             }
@@ -209,11 +203,11 @@
             {
                 $msg = 'payload must be between 1 - 65535 characters in length';
             }
-            elseif( ! is_null( $this->deliveryBefore ) && ! ( $this->deliveryBefore instanceof Carbon ) )
+            elseif( ! is_null( $this->deliveryBefore ) && ! ( $this->deliveryBefore instanceof CarbonInterface ) )
             {
                 $msg = 'deliveryBefore must be an instance of Carbon date/time library';
             }
-            elseif( ! is_null( $this->deliveryAfter ) && ! ( $this->deliveryAfter instanceof Carbon ) )
+            elseif( ! is_null( $this->deliveryAfter ) && ! ( $this->deliveryAfter instanceof CarbonInterface ) )
             {
                 $msg = 'deliveryAfter must be an instance of Carbon date/time library';
             }
